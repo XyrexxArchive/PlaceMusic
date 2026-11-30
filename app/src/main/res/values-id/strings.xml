@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Musik buat tempatmu</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_playlist">Playlist</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="developer">dapskikir</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PlaceMusic</string>
+    <string name="tagline">Music for your place</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_playlist">Playlist</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="developer">dapskikir</string>
+    <string name="version">1.0.0</string>
+</resources>
