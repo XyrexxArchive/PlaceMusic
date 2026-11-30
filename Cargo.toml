@@ -1,0 +1,5 @@
+[workspace]
+members = [
+    "place-core",
+]
+resolver = "2"
