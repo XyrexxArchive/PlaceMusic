@@ -1,0 +1,149 @@
+name: PlaceMusic Build & Release
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build PlaceMusic APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Set up Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Place Native Core (Rust)
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          mkdir -p app/src/main/jniLibs/armeabi-v7a
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o app/src/main/jniLibs build --release --manifest-path place-core/Cargo.toml
+
+      - name: Build Release and Debug APKs
+        run: gradle --no-daemon assembleRelease assembleDebug --stacktrace
+
+      - name: Name APKs with app version
+        id: apk
+        shell: bash
+        run: |
+          VERSION_NAME=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)
+          test -n "$VERSION_NAME" || { echo "Could not read app versionName"; exit 1; }
+
+          RELEASE_DIR="app/build/outputs/apk/release"
+          DEBUG_DIR="app/build/outputs/apk/debug"
+
+          if [ -f "$RELEASE_DIR/app-universal-release.apk" ]; then
+            cp "$RELEASE_DIR/app-universal-release.apk" "$RELEASE_DIR/placemusic-v$VERSION_NAME-release.apk"
+          else
+            cp "$RELEASE_DIR/app-release.apk" "$RELEASE_DIR/placemusic-v$VERSION_NAME-release.apk"
+          fi
+
+          if [ -f "$RELEASE_DIR/app-arm64-v8a-release.apk" ]; then
+            cp "$RELEASE_DIR/app-arm64-v8a-release.apk" "$RELEASE_DIR/placemusic-v$VERSION_NAME-arm64-v8a.apk"
+          else
+            cp "$RELEASE_DIR/placemusic-v$VERSION_NAME-release.apk" "$RELEASE_DIR/placemusic-v$VERSION_NAME-arm64-v8a.apk"
+          fi
+
+          if [ -f "$RELEASE_DIR/app-armeabi-v7a-release.apk" ]; then
+            cp "$RELEASE_DIR/app-armeabi-v7a-release.apk" "$RELEASE_DIR/placemusic-v$VERSION_NAME-armeabi-v7a.apk"
+          else
+            cp "$RELEASE_DIR/placemusic-v$VERSION_NAME-release.apk" "$RELEASE_DIR/placemusic-v$VERSION_NAME-armeabi-v7a.apk"
+          fi
+
+          if [ -f "$DEBUG_DIR/app-universal-debug.apk" ]; then
+            cp "$DEBUG_DIR/app-universal-debug.apk" "$DEBUG_DIR/placemusic-v$VERSION_NAME-debug.apk"
+          else
+            cp "$DEBUG_DIR/app-debug.apk" "$DEBUG_DIR/placemusic-v$VERSION_NAME-debug.apk"
+          fi
+
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "release_path=$RELEASE_DIR/placemusic-v$VERSION_NAME-release.apk" >> "$GITHUB_OUTPUT"
+          echo "arm64_path=$RELEASE_DIR/placemusic-v$VERSION_NAME-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          echo "arm32_path=$RELEASE_DIR/placemusic-v$VERSION_NAME-armeabi-v7a.apk" >> "$GITHUB_OUTPUT"
+          echo "debug_path=$DEBUG_DIR/placemusic-v$VERSION_NAME-debug.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v${{ steps.apk.outputs.version }}
+        run: |
+          cat > RELEASE_NOTES.md <<EOF
+          ## PlaceMusic v1.0.0
+
+          Rilis perdana PlaceMusic — pemutar musik Android ringan buat HP low spek.
+
+          - Dua tema: **Midnight Black** (hitam dominan) dan **Liquid Glass** (kaca beku ala SimpMusic)
+          - Warna aksen bisa diatur sendiri (8 preset)
+          - **Dynamic Island** ala iOS: pil melayang 3 tingkat (kecil → sedang → besar), di dalam aplikasi + mode overlay melayang
+          - Navbar bawah: Beranda, Search, Playlist, Pengaturan
+          - Beranda super ringan: satu daftar lagu saja, tanpa cover playlist
+          - **Lirik karaoke horizontal**: teks putih bergerak per kata mengikuti lagu (porting lirik engine heast-music + LRCLIB)
+          - Backend dari heast-music: Rust native core (JNI), YouTube Music innertube, NewPipeExtractor untuk stream, Media3 ExoPlayer
+          - APK universal, arm64-v8a dan armeabi-v7a dibangun otomatis
+          - Release APK ditandatangani otomatis dengan konfigurasi debug signing
+
+          **Catatan instalasi:** tanda tangan debug otomatis tanpa keystore manual. Kalau sertifikat berubah antar build, uninstall APK lama sebelum pasang yang baru.
+          EOF
+
+          gh release delete "$RELEASE_TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$RELEASE_TAG" \
+            "${{ steps.apk.outputs.release_path }}" \
+            "${{ steps.apk.outputs.arm64_path }}" \
+            "${{ steps.apk.outputs.arm32_path }}" \
+            "${{ steps.apk.outputs.debug_path }}" \
+            --title "PlaceMusic v1.0.0" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlaceMusic-${{ steps.apk.outputs.version }}-APKs
+          path: |
+            ${{ steps.apk.outputs.release_path }}
+            ${{ steps.apk.outputs.arm64_path }}
+            ${{ steps.apk.outputs.arm32_path }}
+            ${{ steps.apk.outputs.debug_path }}
+          retention-days: 30
