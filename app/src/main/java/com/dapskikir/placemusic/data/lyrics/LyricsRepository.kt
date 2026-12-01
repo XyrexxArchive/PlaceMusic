@@ -1,6 +1,8 @@
 package com.dapskikir.placemusic.data.lyrics
 
 import com.dapskikir.placemusic.data.model.Track
+import com.dapskikir.placemusic.data.model.LyricLine
+import com.dapskikir.placemusic.data.model.LyricsData
 import com.dapskikir.placemusic.data.native.PlaceNativeCore
 import com.dapskikir.placemusic.data.remote.HttpClientProvider
 import kotlinx.coroutines.Dispatchers
