@@ -2,8 +2,8 @@ package com.dapskikir.placemusic.data.native
 
 import android.util.Log
 import com.dapskikir.placemusic.data.lyrics.LrcParser
-import com.dapskikir.placemusic.data.lyrics.LyricLine
-import com.dapskikir.placemusic.data.lyrics.LyricsData
+import com.dapskikir.placemusic.data.model.LyricLine
+import com.dapskikir.placemusic.data.model.LyricsData
 import com.dapskikir.placemusic.data.model.LyricWord
 import com.dapskikir.placemusic.data.model.Track
 import org.json.JSONArray
