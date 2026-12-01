@@ -155,7 +155,7 @@ class PlayerManager(private val context: Context) {
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artist)
-            .setArtworkUri(track.thumbnailUrl.takeIf { it.isNotBlank() })
+            .setArtworkUri(track.thumbnailUrl.takeIf { it.isNotBlank() }?.let(android.net.Uri::parse))
             .build()
         val builder = MediaItem.Builder()
             .setMediaId(track.id)
