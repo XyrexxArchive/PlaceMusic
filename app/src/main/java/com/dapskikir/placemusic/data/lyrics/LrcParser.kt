@@ -1,6 +1,7 @@
 package com.dapskikir.placemusic.data.lyrics
 
 import com.dapskikir.placemusic.data.model.LyricWord
+import com.dapskikir.placemusic.data.model.LyricLine
 import org.json.JSONObject
 
 object LrcParser {
