@@ -287,9 +287,10 @@ object MusicRepository {
         collectByName(item, "thumbnails", thumbs)
         var best = ""
         var bestWidth = -1
-        for (t in thumbs) {
-            for (i in 0 until t.length()) {
-                val th = t.optJSONObject(i) ?: continue
+        for (container in thumbs) {
+            val entries = container.optJSONArray("thumbnails") ?: continue
+            for (i in 0 until entries.length()) {
+                val th = entries.optJSONObject(i) ?: continue
                 val url = th.optString("url", "")
                 val width = th.optInt("width", 0)
                 if (url.isNotBlank() && width >= bestWidth) {
