@@ -2,7 +2,7 @@ package com.dapskikir.placemusic.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dapskikir.placemusic.data.lyrics.LyricsData
+import com.dapskikir.placemusic.data.model.LyricsData
 import com.dapskikir.placemusic.data.lyrics.LyricsRepository
 import com.dapskikir.placemusic.data.model.PlaylistInfo
 import com.dapskikir.placemusic.data.model.Track
