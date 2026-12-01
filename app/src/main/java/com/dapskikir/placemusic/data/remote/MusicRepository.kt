@@ -346,7 +346,7 @@ object MusicRepository {
     /** NewPipeExtractor downloader backed by OkHttp. */
     private class PlaceDownloader : Downloader() {
         override fun execute(request: PipeRequest): PipeResponse {
-            val method = request.method().uppercase()
+            val method = request.httpMethod().uppercase()
             val data = request.dataToSend()
             val builder = okhttp3.Request.Builder().url(request.url())
             when {
@@ -365,7 +365,7 @@ object MusicRepository {
             if (ok.code == 429) {
                 throw ReCaptchaException("reCaptcha Challenge requested", ok.request.url.toString())
             }
-            return PipeResponse(ok.code, ok.message, ok.headers.toMultimap(), body)
+            return PipeResponse(ok.code, ok.message, ok.headers.toMultimap(), body, ok.request.url.toString())
         }
     }
 }
