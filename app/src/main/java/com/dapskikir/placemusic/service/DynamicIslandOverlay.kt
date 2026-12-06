@@ -8,11 +8,11 @@ import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.ViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.dapskikir.placemusic.data.player.IslandState
 import com.dapskikir.placemusic.ui.components.IslandActions
 import com.dapskikir.placemusic.ui.components.SystemIslandContent
@@ -89,8 +89,8 @@ object DynamicIslandOverlay {
         host.setViewCompositionStrategy(
             androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool
         )
-        ViewTreeLifecycleOwner.set(host, owner)
-        ViewTreeSavedStateRegistryOwner.set(host, owner)
+        host.setViewTreeLifecycleOwner(owner)
+        host.setViewTreeSavedStateRegistryOwner(owner)
         host.setContent {
             SystemIslandContent(
                 snapshot = IslandState.snapshot,
